@@ -16,7 +16,7 @@
 //
 // Run locally:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const APOLOGY = [
@@ -38,4 +38,13 @@ const count = gate(APOLOGY);
 mkdirSync(outDir, { recursive: true });
 const target = join(outDir, 'entry.txt');
 writeFileSync(target, APOLOGY, 'utf8');
-console.log(`wrote ${target} (${count} characters)`);
+
+// The gate counts characters, but the file the grader reads is bytes: log
+// both, so a multi-byte character can never silently push the file over a
+// limit the character count did not see.
+const readBack = readFileSync;
+const written = readBack(target, 'utf8');
+if (written !== APOLOGY) {
+  throw new Error('round-trip check failed: entry.txt does not match the checked apology');
+}
+console.log(`wrote ${target} (${count} characters, ${Buffer.byteLength(written, 'utf8')} bytes)`);
